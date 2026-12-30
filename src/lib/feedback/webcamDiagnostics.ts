@@ -23,6 +23,12 @@ type ResolutionAttempt = {
 	errorName?: string;
 };
 
+type FrameRateUpgrade = {
+	requested: number;
+	reported: number;
+	outcome: "applied" | "not-needed" | "unavailable";
+};
+
 type WebcamStartup = {
 	timestamp: string;
 	caller?: WebcamStartupCaller;
@@ -34,6 +40,7 @@ type WebcamStartup = {
 	elapsedMs?: number;
 	settings?: { width?: number; height?: number; frameRate?: number };
 	resolutionAttempt?: ResolutionAttempt;
+	frameRateUpgrade?: FrameRateUpgrade;
 	errorName?: string;
 	failedConstraint?: string;
 	osPermission?: string;
@@ -74,6 +81,9 @@ export function beginWebcamStartup(
 				outcome,
 				errorName: error === undefined ? undefined : startupErrorName(error),
 			};
+		},
+		frameRateUpgrade(upgrade: FrameRateUpgrade) {
+			event.frameRateUpgrade = upgrade;
 		},
 		succeeded(stream: MediaStream) {
 			event.outcome = "succeeded";

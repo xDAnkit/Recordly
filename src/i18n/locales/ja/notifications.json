@@ -71,6 +71,8 @@
 	"unexpectedError": "予期しないエラーが発生しました",
 	"webcamUnavailable": "ウェブカメラを利用できません",
 	"webcamUnavailableDescription": "ウェブカメラを起動できませんでした。次の録画前にカメラの選択と権限を確認してください。",
+	"webcamFrameRateLow": "選択したフレームレート未満でウェブカメラを記録しました",
+	"webcamFrameRateLowDescription": "カメラは {{requested}} fps ではなく {{delivered}} fps を出力しました。iPhone を USB で接続するか、低いプリセットを選んで安定したフレームレートにしてください。",
 	"diskFull": "ディスクの空き容量がありません",
 	"recordingDiskFullDescription": "ディスクがいっぱいのため録画が停止しました。次の録画前に空き容量を確保してください。",
 	"pauseRecordingFailed": "録画を一時停止できませんでした",

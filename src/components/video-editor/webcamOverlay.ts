@@ -35,7 +35,13 @@ export function getWebcamCornerRadiusPx(
 }
 
 export function getWebcamShapeExponent(shape?: WebcamShape): number {
-	return shape === "circle" || shape === "rectangle" ? 2 : WEBCAM_SQUIRCLE_EXPONENT;
+	return shape === "squircle" ? WEBCAM_SQUIRCLE_EXPONENT : 2;
+}
+
+/** Maps legacy sqrt-curve roundness onto the current linear slider without changing the look. */
+export function convertLegacyWebcamRoundness(roundnessPercent: number): number {
+	const safeRoundness = Number.isFinite(roundnessPercent) ? clamp(roundnessPercent, 0, 100) : 0;
+	return clamp(100 * Math.sqrt(safeRoundness / 100), 0, 100);
 }
 
 export function getWebcamClipPath(
@@ -45,16 +51,17 @@ export function getWebcamClipPath(
 	shape?: WebcamShape,
 ): string {
 	if (shape === "circle") return "circle(50% at 50% 50%)";
-	if (shape === "rectangle")
-		return `inset(0 round ${getWebcamCornerRadiusPx(roundness, width, height, shape)}px)`;
-	return `path('${getSquircleSvgPath({
-		x: 0,
-		y: 0,
-		width,
-		height,
-		radius: getWebcamCornerRadiusPx(roundness, width, height),
-		exponent: WEBCAM_SQUIRCLE_EXPONENT,
-	})}')`;
+	if (shape === "squircle") {
+		return `path('${getSquircleSvgPath({
+			x: 0,
+			y: 0,
+			width,
+			height,
+			radius: getWebcamCornerRadiusPx(roundness, width, height),
+			exponent: WEBCAM_SQUIRCLE_EXPONENT,
+		})}')`;
+	}
+	return `inset(0 round ${getWebcamCornerRadiusPx(roundness, width, height, shape)}px)`;
 }
 
 export function getWebcamPositionForPreset(preset: WebcamPositionPreset): { x: number; y: number } {

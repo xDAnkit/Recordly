@@ -101,12 +101,14 @@ import {
 	getOnboardingWindow,
 	getStartupOnboardingWindow,
 	getUpdateToastWindow,
+	hideHudOverlayForEditor,
 	hideUpdateToastWindow,
 	isHudHiddenByUser,
 	isHudOverlayMousePassthroughSupported,
 	reassertHudOverlayMousePassthrough as reassertHudOverlayMouseState,
 	replayOnboardingIntro,
 	revealStartupOnboardingWindow,
+	setHudOverlayMousePassthrough,
 	setHudOverlayRecordingActive,
 	shouldRestoreHiddenHudOnActivation,
 	showOnboardingWindow,
@@ -423,12 +425,20 @@ function restoreWindowSafely(window: BrowserWindow | null) {
 		window.restore();
 	}
 
+	const isHudWindow = !isEditorWindow(window);
+	if (isHudWindow) {
+		setHudOverlayMousePassthrough(true);
+	}
+
 	if (!window.isVisible()) {
 		window.show();
 	}
 
 	window.moveTop();
 	window.focus();
+	if (isHudWindow) {
+		reassertHudOverlayMouseState();
+	}
 }
 
 function getExistingEditorWindow(): BrowserWindow | null {
@@ -479,6 +489,7 @@ function showHudOverlayFromTray() {
 	if (hud.isMinimized()) {
 		hud.restore();
 	}
+	setHudOverlayMousePassthrough(true);
 
 	if (process.platform === "win32" && isHudOverlayMousePassthroughSupported()) {
 		hud.showInactive();
@@ -490,6 +501,7 @@ function showHudOverlayFromTray() {
 	hud.show();
 	hud.moveTop();
 	hud.focus();
+	reassertHudOverlayMouseState();
 	return true;
 }
 
@@ -665,10 +677,17 @@ function focusOrCreateMainWindow() {
 			return;
 		}
 
+		const isHudWindow = !isEditorWindow(mainWindow);
+		if (isHudWindow) {
+			setHudOverlayMousePassthrough(true);
+		}
 		mainWindow.show();
 		if (mainWindow.isMinimized()) mainWindow.restore();
 		mainWindow.moveTop();
 		mainWindow.focus();
+		if (isHudWindow) {
+			reassertHudOverlayMouseState();
+		}
 	}
 }
 
@@ -820,9 +839,7 @@ function activateDesktopEntryPoint() {
 	});
 	if (app.isReady() && !desktopRecordingActive && !getOnboardingWindow()) {
 		notifyAboutUpdateOnOpen = true;
-		if (!showUpdateNotificationOnOpen(getUpdateDialogWindow, sendUpdateToastToWindows)) {
-			void checkForAppUpdates(getUpdateDialogWindow);
-		}
+		showUpdateNotificationOnOpen(getUpdateDialogWindow, sendUpdateToastToWindows);
 	}
 }
 
@@ -1224,6 +1241,11 @@ function createEditorWindowWrapper() {
 		isCreatingEditorWindow = false;
 		isForceClosing = false;
 		editorHasUnsavedChanges = false;
+		if (process.platform === "darwin" && !isAppQuitting) {
+			// Closing the editor on macOS leaves the app running; never leave a
+			// passive HUD hovering over other apps and blocking clicks.
+			hideHudOverlayForEditor();
+		}
 	});
 
 	const closeAfterSave = () => {
@@ -1236,9 +1258,17 @@ function createEditorWindowWrapper() {
 		requestSave: () =>
 			editorWindow.webContents.send("request-save-before-close", ++closeSaveRequestId),
 		subscribe: (done) => {
-			const saved = (event: Electron.IpcMainEvent, success: unknown, requestId: unknown) => {
-				if (event.sender === editorWindow.webContents && requestId === closeSaveRequestId)
-					done(success === true);
+			const saved = (event: Electron.IpcMainEvent, outcome: unknown, requestId: unknown) => {
+				if (event.sender === editorWindow.webContents && requestId === closeSaveRequestId) {
+					done(
+						outcome === "save" ||
+							outcome === "discard" ||
+							outcome === "cancel" ||
+							outcome === "save-failed"
+							? outcome
+							: "save-failed",
+					);
+				}
 			};
 			ipcMain.on("save-before-close-done", saved);
 			return () => ipcMain.removeListener("save-before-close-done", saved);

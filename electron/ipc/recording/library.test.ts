@@ -106,6 +106,16 @@ it("lists recordings, moves recordings and their companions to Trash with revers
 	await expect(setRecordingsRemoved(["/tmp/outside.mp4"], true)).rejects.toThrow("outside");
 });
 
+it("trashes the webcam frame-rate diagnostics sidecar together with its recording", async () => {
+	const video = path.join(state.root, "recording-take.mp4");
+	const webcam = path.join(state.root, "recording-take-webcam.mp4");
+	const diagnostics = path.join(state.root, "recording-take-webcam.mp4.diagnostics.json");
+	for (const file of [video, webcam, diagnostics]) await fs.writeFile(file, "fixture");
+	await setRecordingsRemoved([video], true);
+	for (const file of [video, webcam, diagnostics])
+		await expect(fs.access(file)).rejects.toThrow();
+});
+
 it("trashes selected raw tracks without removing companions or projects", async () => {
 	const names = [
 		"screen.mp4",

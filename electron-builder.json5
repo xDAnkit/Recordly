@@ -1,6 +1,8 @@
 // @see - https://www.electron.build/configuration/configuration
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  // Ad-hoc signing fallback when no Apple signing identity is available locally.
+  "extends": "./electron-builder.mac-signing.cjs",
   "appId": "dev.recordly.app",
   "electronUpdaterCompatibility": ">=2.16",
   "asar": true,

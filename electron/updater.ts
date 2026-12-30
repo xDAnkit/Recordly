@@ -10,8 +10,6 @@ import { readPackagedRelease } from "./packagedRelease";
 import { findReleaseUpdateFeed } from "./releaseVersions";
 import { getUpdateChannelConfiguration } from "./updateChannel";
 
-const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
-const INITIAL_UPDATE_CHECK_DELAY_MS = 1500;
 export const UPDATE_REMINDER_DELAY_MS = 3 * 60 * 60 * 1000;
 const AUTO_UPDATES_DISABLED = process.env.RECORDLY_DISABLE_AUTO_UPDATES === "1";
 const UPDATE_FEED_URL_OVERRIDE = process.env.RECORDLY_UPDATE_FEED_URL?.trim() ?? "";
@@ -76,8 +74,6 @@ type UpdateToastSender = (
 let updaterInitialized = false;
 let updateCheckInProgress = false;
 let manualCheckRequested = false;
-let periodicCheckTimer: NodeJS.Timeout | null = null;
-let initialCheckTimer: NodeJS.Timeout | null = null;
 let deferredReminderTimer: NodeJS.Timeout | null = null;
 let reminderDueAt = 0;
 let devPreviewProgressTimer: NodeJS.Timeout | null = null;
@@ -1077,24 +1073,13 @@ export function setupAutoUpdates(
 		void showDownloadedUpdateDialog(getMainWindow, info.version);
 	});
 
-	initialCheckTimer = setTimeout(() => {
-		initialCheckTimer = null;
-		void checkForAppUpdates(getMainWindow);
-	}, INITIAL_UPDATE_CHECK_DELAY_MS);
-	periodicCheckTimer = setInterval(() => {
-		void checkForAppUpdates(getMainWindow);
-	}, UPDATE_CHECK_INTERVAL_MS);
+	// Automatic update checks (initial check on launch and periodic polling) are
+	// intentionally disabled so users are not interrupted by repeated update
+	// notifications. Updates are only checked when the user triggers a manual check.
+	writeUpdaterLog("Automatic update checks are disabled; manual checks only.");
 
 	app.on("before-quit", () => {
 		clearDeferredReminderTimer();
 		clearDevPreviewProgressTimer();
-		if (initialCheckTimer) {
-			clearTimeout(initialCheckTimer);
-			initialCheckTimer = null;
-		}
-		if (periodicCheckTimer) {
-			clearInterval(periodicCheckTimer);
-			periodicCheckTimer = null;
-		}
 	});
 }

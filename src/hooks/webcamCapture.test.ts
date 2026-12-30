@@ -204,6 +204,77 @@ it.each([
 	expect(selectedCamera.stop).toHaveBeenCalledOnce();
 });
 
+it("re-acquires the camera once when the negotiated frame rate falls far below the preset", async () => {
+	const slow = fakeCamera("selected");
+	slow.settings.frameRate = 24;
+	const fast = fakeCamera("selected");
+	const getUserMedia = vi
+		.fn()
+		.mockResolvedValueOnce(slow.stream)
+		.mockResolvedValueOnce(fast.stream);
+	vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+	const capture = await acquireWebcamCapture("selected", "recording", "1080p60");
+	try {
+		expect(capture.stream).toBe(fast.stream);
+		expect(getUserMedia).toHaveBeenCalledTimes(2);
+		expect(getUserMedia.mock.calls[1][0]).toEqual({
+			audio: false,
+			video: {
+				deviceId: { exact: "selected" },
+				width: { ideal: 1920 },
+				height: { ideal: 1080 },
+				frameRate: { exact: 60 },
+			},
+		});
+		expect(slow.stop).toHaveBeenCalledOnce();
+		expect(recentWebcamStarts()?.at(-1)).toMatchObject({
+			frameRateUpgrade: { requested: 60, reported: 60, outcome: "applied" },
+			settings: { frameRate: 60 },
+		});
+	} finally {
+		capture.release();
+	}
+	expect(fast.stop).toHaveBeenCalledOnce();
+});
+
+it("keeps the original stream when the frame-rate upgrade cannot improve it", async () => {
+	const slow = fakeCamera("selected");
+	slow.settings.frameRate = 24;
+	const getUserMedia = vi
+		.fn()
+		.mockResolvedValueOnce(slow.stream)
+		.mockRejectedValue(new DOMException("Strict frame rate rejected", "OverconstrainedError"));
+	vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+	const capture = await acquireWebcamCapture("selected", "recording", "1080p60");
+	try {
+		expect(capture.stream).toBe(slow.stream);
+		expect(getUserMedia).toHaveBeenCalledTimes(3);
+		expect(recentWebcamStarts()?.at(-1)).toMatchObject({
+			frameRateUpgrade: { requested: 60, reported: 24, outcome: "unavailable" },
+		});
+	} finally {
+		capture.release();
+	}
+	expect(slow.stop).toHaveBeenCalledOnce();
+});
+
+it("skips the frame-rate upgrade when the camera already meets the preset", async () => {
+	const camera = fakeCamera("selected");
+	const getUserMedia = vi.fn().mockResolvedValue(camera.stream);
+	vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+	const capture = await acquireWebcamCapture("selected", "recording", "1080p60");
+	try {
+		expect(capture.stream).toBe(camera.stream);
+		expect(getUserMedia).toHaveBeenCalledOnce();
+		expect(recentWebcamStarts()?.at(-1)).toMatchObject({
+			frameRateUpgrade: { requested: 60, reported: 60, outcome: "not-needed" },
+		});
+	} finally {
+		capture.release();
+	}
+	expect(camera.stop).toHaveBeenCalledOnce();
+});
+
 it("includes a Windows webcam startup failure and available device evidence in the report", async () => {
 	const error = new DOMException("Could not start video source", "NotReadableError");
 	const getUserMedia = vi.fn().mockRejectedValue(error);

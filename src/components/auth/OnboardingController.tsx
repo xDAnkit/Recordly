@@ -45,7 +45,9 @@ export function OnboardingController({
 	const [open, setOpen] = useState(standalone);
 	const [inlineFallback, setInlineFallback] = useState(false);
 	const [signInSkipped, setSignInSkipped] = useState(hasSkippedOnboardingSignIn);
-	const canContinue = Boolean(user || signInSkipped);
+	// Without cloud sign-in configured there is no account to require; allow
+	// guests to proceed without marking sign-in as explicitly skipped.
+	const canContinue = Boolean(user || signInSkipped || !configured);
 	const [startWithPermissions, setStartWithPermissions] = useState(
 		() =>
 			standalone &&
@@ -231,7 +233,7 @@ export function OnboardingController({
 			variant="wide"
 			open={open}
 			onOpenChange={(value) => {
-				if (!value && (user || preview)) {
+				if (!value && (user || preview || !configured)) {
 					close();
 					if (standalone) void window.electronAPI.closeOnboardingWindow();
 				}

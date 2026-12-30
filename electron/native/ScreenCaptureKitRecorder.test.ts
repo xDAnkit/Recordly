@@ -109,6 +109,20 @@ describe("ScreenCaptureKitRecorder colour metadata", () => {
 	});
 });
 
+describe("ScreenCaptureKitRecorder video bitrate", () => {
+	it("scales output bitrate with pixel rate and declares the capture frame rate", () => {
+		expect(recorderSource).toContain("AVVideoAverageBitRateKey");
+		expect(recorderSource).toContain("AVVideoExpectedSourceFrameRateKey");
+		expect(recorderSource).toContain("AVVideoMaxKeyFrameIntervalDurationKey");
+		expect(recorderSource).toContain("pixelsPerSecond * 0.15");
+		expect(recorderSource).toContain("100_000_000");
+		const bitrateIndex = recorderSource.indexOf("AVVideoAverageBitRateKey");
+		expect(bitrateIndex).toBeGreaterThan(
+			recorderSource.indexOf("AVVideoCompressionPropertiesKey] as? [String: Any]"),
+		);
+	});
+});
+
 describe("ScreenCaptureKitRecorder window capture", () => {
 	it("records the display and crops it to the selected window bounds", () => {
 		expect(recorderSource).not.toContain("streamConfig.sourceRect");

@@ -488,7 +488,7 @@ describe("ModernFrameRenderer webcam export fallback", () => {
 			});
 		}
 	});
-	it("keeps a cropped camera without an explicit shape square in modern export", () => {
+	it("keeps a cropped camera without an explicit shape rectangular in modern export", () => {
 		const renderer = createRenderer();
 		renderer.config.webcam = {
 			...DEFAULT_WEBCAM_OVERLAY,
@@ -527,8 +527,8 @@ describe("ModernFrameRenderer webcam export fallback", () => {
 		renderer.webcam.updateWebcamOverlay();
 		expect(render).toHaveBeenCalledWith(
 			expect.objectContaining({
-				shape: "squircle",
-				layout: expect.objectContaining({ width: 324, height: 324 }),
+				shape: "rectangle",
+				layout: expect.objectContaining({ width: 324, height: 364.5 }),
 			}),
 		);
 	});

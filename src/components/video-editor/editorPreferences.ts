@@ -22,7 +22,6 @@ import {
 	DEFAULT_WINDOW_PADDING,
 	getDefaultPaddingForCaptureSource,
 	type Padding,
-	WEBCAM_ROUNDNESS_VERSION,
 } from "./types";
 
 type PersistedEditorControls = Pick<
@@ -239,8 +238,7 @@ export function normalizeEditorPresetSnapshot(candidate: unknown): EditorPresetS
 	return {
 		...sceneControls,
 		borderRadiusUnit: "percent",
-		// Only apply webcam values saved with the current shape system.
-		...(raw.webcam?.roundnessVersion === WEBCAM_ROUNDNESS_VERSION ? { webcam } : {}),
+		webcam,
 		cropRegion: normalizedCropRegion,
 		autoCaptionSettings: normalizePresetAutoCaptionSettings(raw.autoCaptionSettings),
 	};

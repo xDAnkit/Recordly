@@ -9,6 +9,21 @@ import type { useProjectState } from "../state/useProjectState";
 import { cloneStructured, getErrorMessage } from "../videoEditorUtils";
 import { startProjectAutosave } from "./projectAutosave";
 
+/**
+ * The close-before-save flow is a long-running async closure (awaits a dialog,
+ * then a save) that calls back into hook-scoped functions. Those functions get
+ * a new identity whenever their underlying state changes, but a closure already
+ * in flight keeps whatever it captured when it started - so without this, it
+ * can act on stale state from before edits that happened while it was awaiting.
+ */
+function useLatestRef<T>(value: T) {
+	const ref = useRef(value);
+	useLayoutEffect(() => {
+		ref.current = value;
+	}, [value]);
+	return ref;
+}
+
 type SaveProjectOptions = {
 	parentOperationId?: string;
 	silent?: boolean;
@@ -31,6 +46,7 @@ type UseProjectSaveActionsInput = {
 	captureProjectThumbnail: () => Promise<string | null>;
 	refreshProjectLibrary: () => Promise<void>;
 	remountPreview: () => void;
+	openUnsavedChangesDialog: (actionLabel: string) => Promise<"cancel" | "discard" | "save">;
 };
 
 export function useProjectSaveActions({
@@ -47,6 +63,7 @@ export function useProjectSaveActions({
 	captureProjectThumbnail,
 	refreshProjectLibrary,
 	remountPreview,
+	openUnsavedChangesDialog,
 }: UseProjectSaveActionsInput) {
 	const {
 		currentProjectPath,
@@ -250,10 +267,6 @@ export function useProjectSaveActions({
 	useEffect(() => {
 		window.electronAPI.setHasUnsavedChanges(hasUnsavedChanges);
 	}, [hasUnsavedChanges]);
-	useEffect(
-		() => window.electronAPI.onRequestSaveBeforeClose(() => saveProject(false)),
-		[saveProject],
-	);
 	const autosaveStateRef = useRef({
 		loading: project.loading,
 		currentSourcePath,
@@ -268,11 +281,22 @@ export function useProjectSaveActions({
 			saveProject,
 		};
 	}, [project.loading, currentSourcePath, hasUnsavedChanges, saveProject]);
+	// Pause interval autosave while the close dialog/save flow is in flight so it
+	// cannot race the explicit save the user chose.
+	const closeFlowActiveRef = useRef(false);
+	const hasUnsavedChangesRef = useLatestRef(hasUnsavedChanges);
+	const saveProjectRef = useLatestRef(saveProject);
+	const openUnsavedChangesDialogRef = useLatestRef(openUnsavedChangesDialog);
 	useEffect(
 		() =>
 			startProjectAutosave(() => {
 				const latest = autosaveStateRef.current;
-				if (latest.loading || !latest.currentSourcePath || !latest.hasUnsavedChanges)
+				if (
+					closeFlowActiveRef.current ||
+					latest.loading ||
+					!latest.currentSourcePath ||
+					!latest.hasUnsavedChanges
+				)
 					return;
 				return latest.saveProject(false, {
 					silent: true,
@@ -280,6 +304,40 @@ export function useProjectSaveActions({
 					refreshLibraryAfterSave: false,
 					captureThumbnail: false,
 				});
+			}),
+		[],
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: refs keep the close listener stable while always reading the latest handlers.
+	useEffect(
+		() =>
+			window.electronAPI.onRequestSaveBeforeClose(async () => {
+				// Stop autosave ticks while the user is deciding.
+				closeFlowActiveRef.current = true;
+				const decision = await openUnsavedChangesDialogRef.current("close this project");
+				if (decision === "cancel") {
+					closeFlowActiveRef.current = false;
+					return "cancel";
+				}
+				if (decision === "discard") return "discard";
+
+				let saved = await saveProjectRef.current(false);
+				// Background edits (e.g. caption generation finishing) can land while
+				// the dialog was open or while a save was still writing to disk. Keep
+				// saving the latest snapshot until nothing is left to persist, bounded
+				// so continuous edits cannot hang the close indefinitely.
+				for (
+					let attempt = 0;
+					saved && hasUnsavedChangesRef.current && attempt < 3;
+					attempt++
+				) {
+					saved = await saveProjectRef.current(false);
+				}
+				// Never report success while something is still unsaved.
+				if (hasUnsavedChangesRef.current) saved = false;
+				// The main process shows a native recovery dialog on failure; if the
+				// user cancels there, the window stays open, so resume autosave.
+				if (!saved) closeFlowActiveRef.current = false;
+				return saved ? "save" : "save-failed";
 			}),
 		[],
 	);

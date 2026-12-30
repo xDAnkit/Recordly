@@ -48,7 +48,12 @@ it("restores the latest requested HUD mouse state when source selection ends", (
 		hudOverlaySourceSelectionActive: false,
 		hudOverlayRecordingActive: false,
 		hudOverlayMouseReassertTimer: null,
-		hudOverlayWindow: { isDestroyed: () => false, setIgnoreMouseEvents: mouse },
+		hudOverlayWindow: {
+			isDestroyed: () => false,
+			isVisible: () => true,
+			isMinimized: () => false,
+			setIgnoreMouseEvents: mouse,
+		},
 		isHudOverlayMousePassthroughSupported: () => true,
 		applyHudOverlayBounds: vi.fn(),
 		setHudOverlayFallbackExpanded: vi.fn(),
@@ -112,7 +117,10 @@ it("keeps the hovered HUD interactive across the work area when recording starts
 		hudOverlayMouseReassertTimer: null,
 		hudOverlayWindow: {
 			isDestroyed: () => false,
-			isVisible: () => false,
+			isVisible: () => true,
+			isMinimized: () => false,
+			getBounds: () => ({ x: 0, y: 0, width: 0, height: 0 }),
+			moveTop: vi.fn(),
 			setBounds,
 			setIgnoreMouseEvents: mouse,
 		},
@@ -128,7 +136,7 @@ it("keeps the hovered HUD interactive across the work area when recording starts
 		reassertHudOverlayCaptureProtection: vi.fn(),
 	};
 	runInNewContext(
-		`${ts.transpileModule(`${bounds}\n${passthrough}\n${recordingActive.replace("export ", "")}`, {}).outputText}
+		`${ts.transpileModule(`${bounds}\n${passthrough}\n${recordingActive}`.replaceAll("export ", ""), {}).outputText}
 		this.setHudOverlayMousePassthrough = setHudOverlayMousePassthrough;
 		this.setHudOverlayRecordingActive = setHudOverlayRecordingActive;`,
 		context,
@@ -178,6 +186,8 @@ it.each([
 		hudOverlayWindow: {
 			webContents: sender,
 			isDestroyed: () => false,
+			isVisible: () => true,
+			isMinimized: () => false,
 			setIgnoreMouseEvents: vi.fn(),
 		},
 		isHudOverlayMousePassthroughSupported: () => false,

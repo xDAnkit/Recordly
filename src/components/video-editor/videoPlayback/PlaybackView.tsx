@@ -223,7 +223,7 @@ export function PlaybackView(input: PlaybackViewInput) {
 						<canvas
 							ref={webcamBlurCanvasRef}
 							data-webcam-motion-blur
-							data-webcam-frame-style={webcam?.previewFrame ?? "soft-blur"}
+							data-webcam-frame-style={webcam?.previewFrame ?? "standard"}
 							aria-hidden="true"
 							className="pointer-events-none absolute"
 							style={{ display: "none" }}

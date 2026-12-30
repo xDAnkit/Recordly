@@ -7,7 +7,7 @@ export function getWebcamEdgeFeatherPixels(
 	frame: WebcamOverlaySettings["previewFrame"],
 	viewportWidth: number,
 ): number {
-	return frame === "standard" ? 0 : scaleWebcamOverlayPixels(16, viewportWidth);
+	return frame === "soft-blur" ? scaleWebcamOverlayPixels(16, viewportWidth) : 0;
 }
 
 /** Blends a blurred perimeter into a sharp center, then feathers its alpha. */

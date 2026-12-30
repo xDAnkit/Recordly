@@ -19,12 +19,16 @@ export function getHudInteractiveBounds(root: Pick<Document, "querySelectorAll">
 		)
 		.map((element): HudInteractiveBounds => {
 			const { left, top, right, bottom } = element.getBoundingClientRect();
+			const floatingWebcamPreview = element.dataset.floatingWebcamPreview !== undefined;
+			const previewShape = element.dataset.webcamPreviewShape;
+			const hasRectangularPreviewShape =
+				previewShape === "rectangle" || previewShape === "squircle";
 			return {
 				left,
 				top,
 				right,
 				bottom,
-				shape: element.dataset.floatingWebcamPreview !== undefined ? "ellipse" : undefined,
+				shape: floatingWebcamPreview && !hasRectangularPreviewShape ? "ellipse" : undefined,
 			};
 		});
 }

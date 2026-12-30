@@ -8,15 +8,18 @@ import "./launchTheme.css";
 export function WebcamUnavailable({
 	error,
 	floating = false,
+	clipPath,
 }: {
 	error: string;
 	floating?: boolean;
+	clipPath?: string;
 }) {
 	const t = useScopedT("notifications");
 	return (
 		<div
 			className={`launch-theme ${styles.webcamUnavailable}`}
 			data-floating={floating || undefined}
+			style={clipPath ? { clipPath } : undefined}
 		>
 			<VideoCameraSlashIcon size={24} aria-hidden="true" />
 			<p role="status">

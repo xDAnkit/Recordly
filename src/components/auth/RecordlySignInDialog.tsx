@@ -150,7 +150,7 @@ export function RecordlySignInDialog({
 		goTo(next);
 	};
 	const [permissionsReady, setPermissionsReady] = useState(false);
-	const requiresSignIn = onboarding && !preview && !user;
+	const requiresSignIn = onboarding && !preview && !user && configured;
 	const opened = useRef(false);
 	// Only macOS grants capture permissions up front; Windows and Linux skip that page.
 	// Start from the user agent so Windows and Linux never render the page, then confirm.
@@ -166,7 +166,8 @@ export function RecordlySignInDialog({
 			active = false;
 		};
 	}, []);
-	const canViewPermissions = onboarding && Boolean(user || preview || signInSkipped);
+	const canViewPermissions =
+		onboarding && Boolean(user || preview || signInSkipped || !configured);
 	// Windows and Linux have no permissions page, so their tour ends on the account page.
 	const stage: OnboardingStage =
 		canViewPermissions && page === "permissions" && needsPermissions

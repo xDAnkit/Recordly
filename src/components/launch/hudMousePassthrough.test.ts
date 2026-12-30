@@ -37,6 +37,31 @@ describe("HUD DOM surface collection", () => {
 		cameraLeft = 550;
 		expect(getHudInteractiveBounds(root)[0].left).toBe(550);
 	});
+	it("keeps rectangular and squircle preview corners clickable but keeps circle previews elliptical", () => {
+		const makeRoot = (webcamPreviewShape?: string) =>
+			({
+				querySelectorAll: () => [
+					{
+						dataset: { floatingWebcamPreview: "", webcamPreviewShape },
+						getBoundingClientRect: () => ({
+							left: 500,
+							top: 100,
+							right: 788,
+							bottom: 388,
+						}),
+					},
+				],
+			}) as unknown as Document;
+		const rectangle = getHudInteractiveBounds(makeRoot("rectangle"));
+		expect(rectangle[0].shape).toBeUndefined();
+		expect(isPointerOverHudSurface(rectangle, 505, 105)).toBe(true);
+		const squircle = getHudInteractiveBounds(makeRoot("squircle"));
+		expect(squircle[0].shape).toBeUndefined();
+		expect(isPointerOverHudSurface(squircle, 505, 105)).toBe(true);
+		const circle = getHudInteractiveBounds(makeRoot("circle"));
+		expect(circle[0].shape).toBe("ellipse");
+		expect(isPointerOverHudSurface(circle, 505, 105)).toBe(false);
+	});
 	it("drops exiting and hidden toast cards while retaining the visible card's full bounds", () => {
 		const cards = [{}, { hidden: "true" }, { exiting: "true" }].map((dataset) => ({
 			dataset,

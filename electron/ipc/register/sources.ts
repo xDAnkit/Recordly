@@ -8,7 +8,10 @@ import {
 	cancelHiddenHudRestoreOnActivation,
 	createHudOverlayWindow,
 	getHudOverlayWindow,
+	hideHudOverlayForEditor,
+	hideHudOverlayWindow,
 	reassertHudOverlayMousePassthrough,
+	setHudOverlayMousePassthrough,
 	setHudRecordingPreparationActive,
 	showOnboardingWindow,
 } from "../../windows";
@@ -549,6 +552,9 @@ export function registerSourceHandlers({
 			});
 
 			highlightWin.setIgnoreMouseEvents(true);
+			highlightWin.on("show", () => {
+				if (!highlightWin.isDestroyed()) highlightWin.setIgnoreMouseEvents(true);
+			});
 			highlightWin.setAlwaysOnTop(true, "screen-saver");
 			if (process.platform === "darwin") {
 				highlightWin.setVisibleOnAllWorkspaces(true, {
@@ -626,6 +632,7 @@ body{background:transparent;overflow:hidden;width:100vw;height:100vh}
 				await highlightWin.loadURL(
 					`data:text/html;charset=utf-8,${encodeURIComponent(html)}`,
 				);
+				highlightWin.setIgnoreMouseEvents(true);
 				highlightWin.showInactive();
 			} catch (loadError) {
 				if (!highlightWin.isDestroyed()) {
@@ -729,8 +736,12 @@ body{background:transparent;overflow:hidden;width:100vw;height:100vh}
 		recordingNavigation.setReturnWindow(BrowserWindow.fromWebContents(event.sender));
 		const hud = getHudOverlayWindow();
 		if (hud && !hud.isDestroyed()) {
+			setHudOverlayMousePassthrough(true);
+			if (hud.isMinimized()) hud.restore();
 			hud.show();
+			hud.moveTop();
 			hud.focus();
+			reassertHudOverlayMousePassthrough();
 		} else {
 			createHudOverlayWindow();
 		}
@@ -738,11 +749,13 @@ body{background:transparent;overflow:hidden;width:100vw;height:100vh}
 	ipcMain.handle("show-recording-permissions", () => {
 		if (isCursorCaptureActive) return;
 		setHudRecordingPreparationActive(false);
+		hideHudOverlayForEditor();
 		showOnboardingWindow({ permissionsOnly: true });
 	});
 	ipcMain.handle("show-project-dashboard", () => {
 		recordingEditorLoading.clearError();
 		setHudRecordingPreparationActive(false);
+		hideHudOverlayForEditor();
 		openRecordingEditor(false);
 	});
 	ipcMain.handle("open-loading-recording-editor", (event) => {
@@ -760,7 +773,7 @@ body{background:transparent;overflow:hidden;width:100vw;height:100vh}
 		});
 		setCurrentProjectPath(null);
 		setHudRecordingPreparationActive(false);
-		getHudOverlayWindow()?.hide();
+		hideHudOverlayWindow();
 		try {
 			openRecordingEditor();
 			return { success: true };
@@ -779,6 +792,7 @@ body{background:transparent;overflow:hidden;width:100vw;height:100vh}
 	ipcMain.handle("switch-to-editor", () => {
 		setHudRecordingPreparationActive(false);
 		console.log("[switch-to-editor] Opening editor window");
+		hideHudOverlayWindow();
 		const sourceSelectorWin = getSourceSelectorWindow();
 		if (sourceSelectorWin && !sourceSelectorWin.isDestroyed()) {
 			sourceSelectorWin.close();

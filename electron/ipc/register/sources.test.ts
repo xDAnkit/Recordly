@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
 	setHudRecordingPreparationActive: vi.fn(),
 	showOnboardingWindow: vi.fn(),
 	getHudOverlayWindow: vi.fn(),
+	hideHudOverlayForEditor: vi.fn(),
+	hideHudOverlayWindow: vi.fn(),
 }));
 vi.mock("electron", () => ({
 	ipcMain: {
@@ -31,6 +33,8 @@ vi.mock("node:child_process", () => ({ execFile: mocks.exec }));
 vi.mock("node:util", () => ({ promisify: () => mocks.exec }));
 vi.mock("../../windows", () => ({
 	getHudOverlayWindow: mocks.getHudOverlayWindow,
+	hideHudOverlayForEditor: mocks.hideHudOverlayForEditor,
+	hideHudOverlayWindow: mocks.hideHudOverlayWindow,
 	setHudRecordingPreparationActive: mocks.setHudRecordingPreparationActive,
 	showOnboardingWindow: mocks.showOnboardingWindow,
 }));

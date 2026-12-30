@@ -424,6 +424,23 @@ interface Window {
 			videoData: ArrayBuffer,
 			fileName: string,
 		) => Promise<{ success: boolean; path?: string; message?: string }>;
+		startWebcamChunkStream: (
+			fileName: string,
+		) => Promise<{ success: boolean; path?: string; error?: string }>;
+		appendWebcamChunk: (chunk: ArrayBuffer) => Promise<{ success: boolean; error?: string }>;
+		writeWebcamChunk: (
+			position: number,
+			chunk: ArrayBuffer,
+		) => Promise<{ success: boolean; error?: string }>;
+		finalizeWebcamChunkStream: (options: {
+			mimeType?: string;
+			durationMs?: number;
+			diagnostics?: Record<string, unknown>;
+		}) => Promise<{ success: boolean; path?: string; error?: string }>;
+		discardWebcamChunkStream: () => Promise<{ success: boolean; error?: string }>;
+		startMicChunkStream: (fileName: string) => Promise<{ success: boolean; error?: string }>;
+		appendMicChunk: (chunk: ArrayBuffer) => Promise<{ success: boolean; error?: string }>;
+		discardMicChunkStream: () => Promise<{ success: boolean; error?: string }>;
 		storeMicrophoneSidecar: (
 			audioData: ArrayBuffer,
 			videoPath: string,
@@ -1329,7 +1346,9 @@ interface Window {
 		) => boolean;
 		setHasUnsavedChanges: (hasChanges: boolean) => void;
 		setExportInProgress: (active: boolean) => void;
-		onRequestSaveBeforeClose: (callback: () => Promise<boolean>) => () => void;
+		onRequestSaveBeforeClose: (
+			callback: () => Promise<"save" | "discard" | "cancel" | "save-failed">,
+		) => () => void;
 		isNativeWindowsCaptureAvailable: () => Promise<{ available: boolean }>;
 		isNativeLinuxPortalCaptureAvailable: () => Promise<{ available: boolean }>;
 		muxNativeWindowsRecording: (expectedDurationMs?: number) => Promise<{
@@ -1374,6 +1393,7 @@ interface Window {
 			systemAudioEnabled: boolean;
 			webcamEnabled: boolean;
 			webcamDeviceId?: string;
+			webcamQuality?: string;
 			floatingWebcamPreviewVisible: boolean;
 		}>;
 		getRecordingAudioLabConfig: () => Promise<{
@@ -1386,6 +1406,7 @@ interface Window {
 			systemAudioEnabled?: boolean;
 			webcamEnabled?: boolean;
 			webcamDeviceId?: string;
+			webcamQuality?: string;
 			floatingWebcamPreviewVisible?: boolean;
 		}) => Promise<{ success: boolean; error?: string }>;
 		/** Countdown timer before recording */

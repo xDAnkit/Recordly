@@ -1,4 +1,12 @@
-import { type PointerEvent, useCallback, useEffect, useRef } from "react";
+import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+	DEFAULT_WEBCAM_PREVIEW_SIZE,
+	parseWebcamPreviewSize,
+	resizeWebcamPreview,
+	WEBCAM_PREVIEW_SIZE_STORAGE_KEY,
+	type WebcamPreviewResizeHandle,
+	type WebcamPreviewSize,
+} from "../floatingWebcamPreview";
 import { getHudInteractiveBounds, isPointerOverHudSurface } from "../hudMousePassthrough";
 import {
 	DEFAULT_WEBCAM_PREVIEW_OFFSET,
@@ -6,6 +14,10 @@ import {
 } from "./useWebcamPreviewGeometry";
 
 const WEBCAM_PREVIEW_DRAG_THRESHOLD = 6;
+
+function getResizeHandleCursor(handle: WebcamPreviewResizeHandle): string {
+	return handle === "nw" || handle === "se" ? "nwse-resize" : "nesw-resize";
+}
 
 /** Coordinates camera dragging, pointer capture, and cursor restoration. */
 export function useWebcamPreviewPointer({
@@ -24,6 +36,26 @@ export function useWebcamPreviewPointer({
 		getDockBounds,
 		keepDockInsideViewport,
 	} = geometry;
+	const [webcamPreviewSize, setWebcamPreviewSize] = useState<WebcamPreviewSize>(() => {
+		try {
+			return parseWebcamPreviewSize(
+				window.localStorage?.getItem(WEBCAM_PREVIEW_SIZE_STORAGE_KEY) ?? null,
+			);
+		} catch {
+			return DEFAULT_WEBCAM_PREVIEW_SIZE;
+		}
+	});
+	const webcamPreviewResizeRef = useRef<{
+		pointerId: number;
+		handle: WebcamPreviewResizeHandle;
+		startX: number;
+		startY: number;
+		startRect: { left: number; top: number; right: number; bottom: number };
+		startOffset: { x: number; y: number };
+		size: WebcamPreviewSize;
+		layout: "beside" | "stacked";
+		target: HTMLElement;
+	} | null>(null);
 	const previewDragMoveRafRef = useRef<number | null>(null);
 	const previewDragPendingPointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
 	const webcamPreviewDragStartRef = useRef<{
@@ -68,8 +100,12 @@ export function useWebcamPreviewPointer({
 	}, []);
 	const handleWebcamPreviewPointerOver = useCallback(
 		(event: PointerEvent<HTMLDivElement>) => {
-			if (webcamPreviewDragStartRef.current) return;
-			if ((event.target as HTMLElement).closest("button, input, a, [role=button]")) {
+			if (webcamPreviewDragStartRef.current || webcamPreviewResizeRef.current) return;
+			if (
+				(event.target as HTMLElement).closest(
+					"button, input, a, [role=button], [data-resize-handle]",
+				)
+			) {
 				restorePreviewCursor();
 				return;
 			}
@@ -78,7 +114,9 @@ export function useWebcamPreviewPointer({
 		[setPreviewCursor, restorePreviewCursor],
 	);
 	const handleWebcamPreviewPointerLeave = useCallback(() => {
-		if (!webcamPreviewDragStartRef.current) restorePreviewCursor();
+		if (!webcamPreviewDragStartRef.current && !webcamPreviewResizeRef.current) {
+			restorePreviewCursor();
+		}
 	}, [restorePreviewCursor]);
 	useEffect(() => {
 		if (!showRecordingWebcamPreview) restorePreviewCursor();
@@ -92,6 +130,7 @@ export function useWebcamPreviewPointer({
 				recordingWebcamPreviewContainerRef.current.style.transform = "translate(0px, 0px)";
 			}
 			webcamPreviewDragStartRef.current = null;
+			webcamPreviewResizeRef.current = null;
 			lastPreviewPointerRef.current = null;
 			isWebcamPreviewDraggingRef.current = false;
 			restorePreviewCursor();
@@ -109,8 +148,11 @@ export function useWebcamPreviewPointer({
 			if (
 				event.button !== 0 ||
 				webcamPreviewDragStartRef.current ||
+				webcamPreviewResizeRef.current ||
 				!event.currentTarget.contains(event.target as Node) ||
-				(event.target as HTMLElement).closest("button, input, a, [role=button]")
+				(event.target as HTMLElement).closest(
+					"button, input, a, [role=button], [data-resize-handle]",
+				)
 			) {
 				return;
 			}
@@ -169,7 +211,7 @@ export function useWebcamPreviewPointer({
 		(event: PointerEvent<HTMLDivElement>) => {
 			const dragState = webcamPreviewDragStartRef.current;
 			if (!dragState) {
-				handleWebcamPreviewPointerOver(event);
+				if (!webcamPreviewResizeRef.current) handleWebcamPreviewPointerOver(event);
 				return;
 			}
 			if (dragState.pointerId !== event.pointerId) return;
@@ -243,10 +285,162 @@ export function useWebcamPreviewPointer({
 		],
 	);
 
+	const applyWebcamPreviewResize = useCallback(
+		(clientX: number, clientY: number) => {
+			const resizeState = webcamPreviewResizeRef.current;
+			const container = recordingWebcamPreviewContainerRef.current;
+			if (!resizeState || !container) return;
+
+			const { width, height, shiftX, shiftY } = resizeWebcamPreview(
+				resizeState.handle,
+				resizeState.startRect,
+				clientX - resizeState.startX,
+				clientY - resizeState.startY,
+				{ width: window.innerWidth, height: window.innerHeight },
+				resizeState.layout,
+			);
+			const nextSize = { width, height };
+			const nextOffset = {
+				x: resizeState.startOffset.x + shiftX,
+				y: resizeState.startOffset.y + shiftY,
+			};
+			resizeState.size = nextSize;
+			webcamPreviewOffsetRef.current = nextOffset;
+			container.style.width = `${width}px`;
+			container.style.height = `${height}px`;
+			container.style.transform = `translate(${nextOffset.x}px, ${nextOffset.y}px)`;
+			setWebcamPreviewSize(nextSize);
+			setWebcamPreviewOffset(nextOffset);
+			keepDockInsideViewport();
+		},
+		[
+			keepDockInsideViewport,
+			recordingWebcamPreviewContainerRef,
+			setWebcamPreviewOffset,
+			webcamPreviewOffsetRef,
+		],
+	);
+
+	const handleWebcamPreviewResizePointerDown = useCallback(
+		(event: PointerEvent<HTMLDivElement>) => {
+			const container = recordingWebcamPreviewContainerRef.current;
+			const handle = event.currentTarget.dataset.resizeHandle as
+				| WebcamPreviewResizeHandle
+				| undefined;
+			if (
+				event.button !== 0 ||
+				!container ||
+				!handle ||
+				webcamPreviewResizeRef.current ||
+				webcamPreviewDragStartRef.current
+			) {
+				return;
+			}
+
+			// Keep the container's drag handler from treating this as a move.
+			event.preventDefault();
+			event.stopPropagation();
+			keepDockInsideViewport();
+			const rect = container.getBoundingClientRect();
+			window.electronAPI?.hudOverlaySetIgnoreMouse?.(false);
+			setPreviewCursor(getResizeHandleCursor(handle));
+			isWebcamPreviewDraggingRef.current = true;
+			webcamPreviewResizeRef.current = {
+				pointerId: event.pointerId,
+				handle,
+				startX: event.clientX,
+				startY: event.clientY,
+				startRect: {
+					left: rect.left,
+					top: rect.top,
+					right: rect.right,
+					bottom: rect.bottom,
+				},
+				startOffset: { ...webcamPreviewOffsetRef.current },
+				size: {
+					width: rect.width > 0 ? rect.width : webcamPreviewSize.width,
+					height: rect.height > 0 ? rect.height : webcamPreviewSize.height,
+				},
+				layout: container.dataset.hudLayout === "stacked" ? "stacked" : "beside",
+				target: event.currentTarget,
+			};
+			event.currentTarget.setPointerCapture(event.pointerId);
+		},
+		[
+			keepDockInsideViewport,
+			recordingWebcamPreviewContainerRef,
+			setPreviewCursor,
+			webcamPreviewOffsetRef,
+			webcamPreviewSize.height,
+			webcamPreviewSize.width,
+		],
+	);
+
+	const handleWebcamPreviewResizePointerMove = useCallback(
+		(event: PointerEvent<HTMLDivElement>) => {
+			const resizeState = webcamPreviewResizeRef.current;
+			if (!resizeState || resizeState.pointerId !== event.pointerId) return;
+			lastPreviewPointerRef.current = { clientX: event.clientX, clientY: event.clientY };
+			applyWebcamPreviewResize(event.clientX, event.clientY);
+		},
+		[applyWebcamPreviewResize],
+	);
+
+	const handleWebcamPreviewResizePointerUp = useCallback(
+		(event: PointerEvent<HTMLDivElement>) => {
+			const resizeState = webcamPreviewResizeRef.current;
+			if (!resizeState || resizeState.pointerId !== event.pointerId) return;
+			const releasePointer =
+				event.type === "pointerup" ? event : lastPreviewPointerRef.current;
+			webcamPreviewResizeRef.current = null;
+			isWebcamPreviewDraggingRef.current = false;
+			restorePreviewCursor();
+			lastPreviewPointerRef.current = null;
+			const finalSize = { ...resizeState.size };
+			setWebcamPreviewSize(finalSize);
+			setWebcamPreviewOffset({ ...webcamPreviewOffsetRef.current });
+			try {
+				window.localStorage?.setItem(
+					WEBCAM_PREVIEW_SIZE_STORAGE_KEY,
+					JSON.stringify(finalSize),
+				);
+			} catch {
+				// Keep resizing and pointer cleanup working when preferences cannot be saved.
+			}
+			if (resizeState.target.hasPointerCapture(event.pointerId)) {
+				resizeState.target.releasePointerCapture(event.pointerId);
+			}
+			if (
+				releasePointer &&
+				!isPointerOverHudSurface(
+					getHudInteractiveBounds(document),
+					releasePointer.clientX,
+					releasePointer.clientY,
+				)
+			) {
+				window.electronAPI?.hudOverlaySetIgnoreMouse?.(true);
+			}
+		},
+		[restorePreviewCursor, setWebcamPreviewOffset, webcamPreviewOffsetRef],
+	);
+
 	useEffect(() => {
 		const releaseOnBlur = () => {
 			const drag = webcamPreviewDragStartRef.current;
-			if (drag) {
+			const resize = webcamPreviewResizeRef.current;
+			if (drag || resize) {
+				if (resize) {
+					const finalSize = { ...resize.size };
+					setWebcamPreviewSize(finalSize);
+					try {
+						window.localStorage?.setItem(
+							WEBCAM_PREVIEW_SIZE_STORAGE_KEY,
+							JSON.stringify(finalSize),
+						);
+					} catch {
+						// Keep pointer cleanup working when preferences cannot be saved.
+					}
+				}
 				setWebcamPreviewOffset({ ...webcamPreviewOffsetRef.current });
 				window.electronAPI?.hudOverlaySetIgnoreMouse?.(true);
 			}
@@ -255,10 +449,11 @@ export function useWebcamPreviewPointer({
 			previewDragMoveRafRef.current = null;
 			previewDragPendingPointerRef.current = null;
 			webcamPreviewDragStartRef.current = null;
+			webcamPreviewResizeRef.current = null;
 			lastPreviewPointerRef.current = null;
 			isWebcamPreviewDraggingRef.current = false;
-			const target = recordingWebcamPreviewContainerRef.current;
-			const pointerId = drag?.pointerId;
+			const target = resize?.target ?? recordingWebcamPreviewContainerRef.current;
+			const pointerId = drag?.pointerId ?? resize?.pointerId;
 			if (pointerId !== undefined && target?.hasPointerCapture(pointerId))
 				target.releasePointerCapture(pointerId);
 			restorePreviewCursor();
@@ -282,10 +477,12 @@ export function useWebcamPreviewPointer({
 			}
 			previewDragMoveRafRef.current = null;
 			previewDragPendingPointerRef.current = null;
+			webcamPreviewResizeRef.current = null;
 		};
 	}, []);
 
 	return {
+		webcamPreviewSize,
 		isWebcamPreviewDraggingRef,
 		webcamPreviewDragStartRef,
 		handleWebcamPreviewPointerOver,
@@ -293,5 +490,8 @@ export function useWebcamPreviewPointer({
 		handleWebcamPreviewPointerDown,
 		handleWebcamPreviewPointerMove,
 		handleWebcamPreviewPointerUp,
+		handleWebcamPreviewResizePointerDown,
+		handleWebcamPreviewResizePointerMove,
+		handleWebcamPreviewResizePointerUp,
 	};
 }

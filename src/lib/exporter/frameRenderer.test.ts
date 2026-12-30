@@ -485,7 +485,7 @@ describe("FrameRenderer webcam export path", () => {
 		expect(renderer.webcamSeekPromise).toBeNull();
 	});
 
-	it("keeps a cropped camera without an explicit shape square in legacy export", () => {
+	it("keeps a cropped camera without an explicit shape rectangular in legacy export", () => {
 		const renderer = createRenderer({
 			webcam: {
 				enabled: true,
@@ -518,8 +518,8 @@ describe("FrameRenderer webcam export path", () => {
 		);
 		expect(render).toHaveBeenCalledWith(
 			expect.objectContaining({
-				shape: "squircle",
-				layout: expect.objectContaining({ width: 216, height: 216 }),
+				shape: "rectangle",
+				layout: expect.objectContaining({ width: 216, height: expect.closeTo(243, 5) }),
 			}),
 		);
 	});

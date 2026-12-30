@@ -71,6 +71,8 @@
 	"unexpectedError": "예기치 않은 오류가 발생했습니다",
 	"webcamUnavailable": "웹캠을 사용할 수 없습니다",
 	"webcamUnavailableDescription": "웹캠을 시작하지 못했습니다. 다음 촬영 전에 선택한 카메라와 권한을 확인하세요.",
+	"webcamFrameRateLow": "선택한 프레임レート보다 낮은 프레임レート로 웹캠이 기록되었습니다",
+	"webcamFrameRateLowDescription": "카메라가 {{requested}} fps 대신 {{delivered}} fps를 전달했습니다. iPhone을 USB로 연결하거나 낮은 프리셋을 선택하면 안정적인 프레임 레이트를 얻을 수 있습니다.",
 	"diskFull": "디스크 공간 부족",
 	"recordingDiskFullDescription": "디스크가 가득 차서 녹화가 중지되었습니다. 다음 촬영 전에 공간을 확보하세요.",
 	"pauseRecordingFailed": "녹화를 일시 정지하지 못했습니다",

@@ -71,6 +71,8 @@
 	"unexpectedError": "發生非預期的錯誤",
 	"webcamUnavailable": "攝影機無法使用",
 	"webcamUnavailableDescription": "無法啟動攝影機。下次錄製前請檢查所選攝影機及其權限。",
+	"webcamFrameRateLow": "網路鏡頭錄製影格率低於所選影格率",
+	"webcamFrameRateLowDescription": "鏡頭實際輸出 {{delivered}} fps，而非 {{requested}} fps。請透過 USB 連接 iPhone，或選擇較低的預設以獲得穩定影格率。",
 	"diskFull": "磁碟已滿",
 	"recordingDiskFullDescription": "磁碟已滿，錄製已停止。下次錄製前請釋放空間。",
 	"pauseRecordingFailed": "無法暫停錄製",

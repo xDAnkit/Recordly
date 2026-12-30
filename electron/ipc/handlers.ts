@@ -11,11 +11,13 @@ import { registerCloudShareHandlers } from "./register/cloudShare";
 import { registerExportHandlers } from "./register/export";
 import { registerExportDiagnosticHandlers } from "./register/exportDiagnostics";
 import { registerGifOptimizationHandlers } from "./register/gifOptimization";
+import { registerMicChunkStreamHandlers } from "./register/micChunkStream";
 import { registerPermissionHandlers } from "./register/permissions";
 import { registerProjectHandlers } from "./register/project";
 import { registerRecordingHandlers } from "./register/recording";
 import { registerSettingsHandlers } from "./register/settings";
 import { registerSourceHandlers } from "./register/sources";
+import { registerWebcamChunkStreamHandlers } from "./register/webcamChunkStream";
 import {
 	selectedSource,
 	setNativeScreenRecordingActive,
@@ -90,4 +92,6 @@ export function registerIpcHandlers(
 	registerCloudBillingHandlers();
 	registerProjectHandlers();
 	registerSettingsHandlers();
+	registerWebcamChunkStreamHandlers();
+	registerMicChunkStreamHandlers();
 }

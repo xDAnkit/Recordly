@@ -18,6 +18,7 @@ import {
 	setCurrentProjectPath,
 	setCurrentVideoPath,
 	setNativeCaptureMicrophonePath,
+	setNativeCapturePaused,
 	setNativeCaptureProcess,
 	setNativeCaptureStopRequested,
 	setNativeCaptureSystemAudioPath,
@@ -317,6 +318,64 @@ export async function finalizeStoredVideo(videoPath: string) {
 				? `Video stored successfully (${validation.fileSizeBytes} bytes, ${validation.durationSeconds.toFixed(2)}s)`
 				: `Video stored successfully`,
 	};
+}
+
+export async function stopNativeMacCaptureForCrashRecovery() {
+	if (process.platform !== "darwin" || !nativeScreenRecordingActive || !nativeCaptureProcess) {
+		return null;
+	}
+
+	const helperProcess = nativeCaptureProcess;
+	const preferredVideoPath = nativeCaptureTargetPath;
+	const preferredSystemAudioPath = nativeCaptureSystemAudioPath;
+	const preferredMicrophonePath = nativeCaptureMicrophonePath;
+
+	try {
+		setNativeCaptureStopRequested(true);
+		helperProcess.stdin.write("stop\n");
+		const tempVideoPath = await waitForNativeCaptureStop(helperProcess);
+		setNativeCaptureProcess(null);
+		setNativeScreenRecordingActive(false);
+		setNativeCaptureTargetPath(null);
+		setNativeCaptureSystemAudioPath(null);
+		setNativeCaptureMicrophonePath(null);
+		setNativeCaptureStopRequested(false);
+		setNativeCapturePaused(false);
+
+		const finalVideoPath = preferredVideoPath ?? tempVideoPath;
+		if (tempVideoPath !== finalVideoPath) {
+			await moveFileWithOverwrite(tempVideoPath, finalVideoPath);
+		}
+
+		if (preferredSystemAudioPath || preferredMicrophonePath) {
+			try {
+				await muxNativeMacRecordingWithAudio(
+					finalVideoPath,
+					preferredSystemAudioPath,
+					preferredMicrophonePath,
+				);
+			} catch (muxError) {
+				console.warn("[crash-recovery] Audio mux failed:", muxError);
+			}
+		}
+
+		return await finalizeStoredVideo(finalVideoPath);
+	} catch (error) {
+		console.error("[crash-recovery] Failed to stop native capture cleanly:", error);
+		// Only release the writer reservation once the helper has actually exited.
+		if (helperProcess.exitCode !== null || helperProcess.signalCode !== null) {
+			setNativeCaptureProcess(null);
+			setNativeScreenRecordingActive(false);
+			const recovered = await recoverNativeMacCaptureOutput();
+			setNativeCaptureTargetPath(null);
+			setNativeCaptureSystemAudioPath(null);
+			setNativeCaptureMicrophonePath(null);
+			setNativeCaptureStopRequested(false);
+			setNativeCapturePaused(false);
+			return recovered;
+		}
+		return null;
+	}
 }
 
 export async function recoverNativeMacCaptureOutput() {

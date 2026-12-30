@@ -755,7 +755,7 @@ describe("editorPreferences", () => {
 });
 
 describe("source-specific webcam metadata", () => {
-	it("drops legacy webcam options from saved presets and keeps their scene settings", () => {
+	it("migrates legacy webcam options in saved presets and keeps their scene settings", () => {
 		vi.stubGlobal(
 			"localStorage",
 			createStorageMock({
@@ -773,8 +773,19 @@ describe("source-specific webcam metadata", () => {
 			}),
 		);
 		const snapshot = loadEditorPresets()[0].snapshot;
-		expect(snapshot).toMatchObject({ padding: { top: 30 }, backgroundBlur: 3 });
-		expect(snapshot).not.toHaveProperty("webcam");
+		expect(snapshot).toMatchObject({
+			padding: { top: 30 },
+			backgroundBlur: 3,
+			webcam: {
+				enabled: true,
+				shape: "rectangle",
+				previewFrame: "standard",
+				width: 75,
+				height: 75,
+				roundnessVersion: 1,
+			},
+		});
+		expect(snapshot.webcam).not.toHaveProperty("sourcePath");
 		vi.unstubAllGlobals();
 	});
 
@@ -801,7 +812,7 @@ describe("source-specific webcam metadata", () => {
 		expect(loadEditorPresets()[0].snapshot.webcam).not.toHaveProperty("visibleRanges");
 		expect(loadEditorPresets()[0].snapshot.webcam).not.toHaveProperty("sourcePath");
 		expect(loadEditorPresets()[0].snapshot.webcam).toMatchObject({
-			shape: "circle",
+			shape: "rectangle",
 			roundnessVersion: 1,
 		});
 	});
@@ -863,22 +874,39 @@ describe("user preferences stay independent from projects and presets", () => {
 });
 
 describe("camera shape preferences", () => {
-	it("resets legacy roundness and retains overrides from the current version", () => {
-		expect(normalizeEditorPreferences({}).webcam.shape).toBe("circle");
+	it("defaults to rectangle/standard and migrates legacy roundness without changing the look", () => {
+		expect(normalizeEditorPreferences({}).webcam.shape).toBe("rectangle");
+		expect(normalizeEditorPreferences({}).webcam.previewFrame).toBe("standard");
 		const legacy = normalizeEditorPreferences({
 			webcam: { size: 60, roundness: 100 } as never,
 		});
 		expect(legacy.webcam).toMatchObject({
-			shape: "circle",
+			shape: "rectangle",
+			previewFrame: "standard",
 			width: 60,
 			height: 60,
-			roundness: 20,
+			roundness: 100,
 			roundnessVersion: 1,
 		});
-		expect(normalizeEditorPreferences(legacy).webcam.roundness).toBe(20);
+		expect(normalizeEditorPreferences(legacy).webcam.roundness).toBe(100);
 		expect(
-			normalizeEditorPreferences({ webcam: { shape: "squircle", roundness: 100 } }).webcam,
-		).toMatchObject({ shape: "squircle", roundness: 20 });
+			normalizeEditorPreferences({ webcam: { roundness: 25 } as never }).webcam.roundness,
+		).toBeCloseTo(50, 5);
+		expect(
+			normalizeEditorPreferences({
+				webcam: { shape: "squircle", roundness: 100, roundnessVersion: 1 },
+			}).webcam,
+		).toMatchObject({ shape: "squircle", roundness: 100 });
+		expect(
+			normalizeEditorPreferences({
+				webcam: {
+					shape: "circle",
+					roundness: 0,
+					previewFrame: "soft-blur",
+					roundnessVersion: 1,
+				},
+			}).webcam,
+		).toMatchObject({ shape: "circle", roundness: 0, previewFrame: "soft-blur" });
 		expect(
 			normalizeEditorPreferences({
 				webcam: { shape: "rectangle", roundness: 0, roundnessVersion: 1 },

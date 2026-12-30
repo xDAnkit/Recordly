@@ -192,11 +192,11 @@ describe("background updates", () => {
 		expect(mocks.install).not.toHaveBeenCalled();
 	});
 
-	it("checks for updates shortly after launching", async () => {
-		await setup();
-		await vi.advanceTimersByTimeAsync(1499);
+	it("does not check for updates automatically after launching", async () => {
+		const { updater } = await setup();
+		await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
 		expect(mocks.check).not.toHaveBeenCalled();
-		await vi.advanceTimersByTimeAsync(1);
+		await updater.checkForAppUpdates(() => null, { manual: true });
 		expect(mocks.check).toHaveBeenCalledOnce();
 	});
 	it("honors a ready update snooze when opening the app again", async () => {

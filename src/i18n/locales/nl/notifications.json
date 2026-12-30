@@ -71,6 +71,8 @@
 	"unexpectedError": "Er is een onverwachte fout opgetreden",
 	"webcamUnavailable": "Webcam niet beschikbaar",
 	"webcamUnavailableDescription": "Je webcam kon niet worden gestart. Controleer je camerakeuze en machtigingen vóór de volgende opname.",
+	"webcamFrameRateLow": "Webcam opgenomen onder de gekozen frame rate",
+	"webcamFrameRateLowDescription": "De camera leverde {{delivered}} fps in plaats van {{requested}} fps. Verbind de iPhone via USB of kies een lagere preset voor een constante rate.",
 	"diskFull": "Schijf vol",
 	"recordingDiskFullDescription": "De opname is gestopt omdat de schijf vol is. Maak ruimte vrij vóór de volgende opname.",
 	"pauseRecordingFailed": "De opname kon niet worden gepauzeerd",

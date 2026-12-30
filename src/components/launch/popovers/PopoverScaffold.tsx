@@ -6,6 +6,7 @@ import {
 	type ReactElement,
 	type ReactNode,
 	useId,
+	useRef,
 } from "react";
 import { AudioLevelMeter } from "@/components/ui/audio-level-meter";
 import { Button } from "@/components/ui/button";
@@ -116,21 +117,41 @@ export function HudPopover({
 }) {
 	const { onMouseEnter } = useHudInteraction();
 	const descriptionId = useId();
+	const suppressNextOpenUntilRef = useRef(0);
 	const describedTrigger = description
 		? cloneElement(trigger as ReactElement<AriaAttributes>, {
 				"aria-describedby": descriptionId,
 			})
 		: trigger;
 	return (
-		<Popover open={open} onOpenChange={onOpenChange} modal={true}>
+		<Popover
+			open={open}
+			onOpenChange={(nextOpen) => {
+				// Clicking the trigger while open first closes the popover on blur and
+				// then replays the press as an open request. Let the close win.
+				if (nextOpen && Date.now() < suppressNextOpenUntilRef.current) {
+					suppressNextOpenUntilRef.current = 0;
+					return;
+				}
+				onOpenChange(nextOpen);
+			}}
+			modal={false}
+		>
 			<PopoverTrigger asChild>
-				{tooltip ? (
-					<HudTooltip label={tooltip} suppressed={open}>
-						{describedTrigger}
-					</HudTooltip>
-				) : (
-					describedTrigger
-				)}
+				<span
+					className="contents"
+					onPointerDownCapture={() => {
+						if (open) suppressNextOpenUntilRef.current = Date.now() + 250;
+					}}
+				>
+					{tooltip ? (
+						<HudTooltip label={tooltip} suppressed={open}>
+							{describedTrigger}
+						</HudTooltip>
+					) : (
+						describedTrigger
+					)}
+				</span>
 			</PopoverTrigger>
 			{description && (
 				<span id={descriptionId} className="sr-only">

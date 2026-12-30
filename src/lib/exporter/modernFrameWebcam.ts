@@ -148,7 +148,7 @@ export class FrameWebcam {
 		frameTimeMs = referenceTimeSeconds * 1000,
 	): void {
 		const webcam = this.context.config.webcam;
-		const webcamShape = webcam?.shape ?? "squircle";
+		const webcamShape = webcam?.shape ?? "rectangle";
 		if (
 			!webcam?.enabled ||
 			!isWebcamVisibleAtSourceTime(webcam, referenceTimeSeconds) ||

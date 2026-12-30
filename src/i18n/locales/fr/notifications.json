@@ -71,6 +71,8 @@
 	"unexpectedError": "Une erreur inattendue s’est produite",
 	"webcamUnavailable": "Webcam indisponible",
 	"webcamUnavailableDescription": "Votre webcam n’a pas pu démarrer. Vérifiez la caméra sélectionnée et ses autorisations avant la prochaine prise.",
+	"webcamFrameRateLow": "Webcam enregistrée en dessous de la fréquence d’images sélectionnée",
+	"webcamFrameRateLowDescription": "La caméra a livré {{delivered}} fps au lieu de {{requested}} fps. Connectez l’iPhone en USB ou choisissez un préréglage inférieur pour un débit régulier.",
 	"diskFull": "Disque plein",
 	"recordingDiskFullDescription": "L’enregistrement s’est arrêté, car le disque est plein. Libérez de l’espace avant la prochaine prise.",
 	"pauseRecordingFailed": "Impossible de mettre l’enregistrement en pause",

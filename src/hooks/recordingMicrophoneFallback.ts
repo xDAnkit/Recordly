@@ -1,6 +1,7 @@
 import { toast } from "@/components/ui/toast";
 import { translate } from "@/i18n/runtime";
 import { getErrorMessage } from "./recordingError";
+import { getVideoExtensionForMimeType } from "./recordingMimeType";
 import {
 	type BrowserMicrophoneProfile,
 	createAudioInputDeviceSnapshot,
@@ -16,6 +17,10 @@ import {
 
 const MICROPHONE_FALLBACK_ERROR_TOAST_ID = "recording-microphone-fallback-error";
 const MICROPHONE_SIDECAR_ERROR_TOAST_ID = "recording-microphone-sidecar-error";
+const RECORDING_FILE_PREFIX = "recording-";
+const MIC_SAFETY_NET_SUFFIX = "-mic-safety";
+const MIC_MIME_TYPE = "audio/webm;codecs=opus";
+const MAX_PENDING_MIC_SAFETY_NET_CHUNKS = 20;
 
 export {
 	type BrowserMicrophoneProfile,
@@ -49,6 +54,19 @@ export function createRecordingMicrophoneFallback({
 	let micFallbackPauseStartedAt: number | null = null;
 	let micFallbackPausedDurationMs = 0;
 	let micFallbackPauseIntervals: MicrophoneFallbackPauseInterval[] = [];
+	// Safety-net copy of the fallback mic audio, streamed to disk as chunks arrive
+	// so a renderer crash mid-recording still leaves recoverable audio on disk.
+	let micSafetyNetActive = false;
+	let micSafetyNetWriteQueue: Promise<void> = Promise.resolve();
+	let micSafetyNetPendingCount = 0;
+
+	const discardMicSafetyNet = () => {
+		if (!micSafetyNetActive) {
+			return;
+		}
+		micSafetyNetActive = false;
+		void window.electronAPI?.discardMicChunkStream?.().catch(() => undefined);
+	};
 
 	const getMicFallbackRecordedElapsedMs = (now = performance.now()) => {
 		const startedAt = micFallbackRecorderStartedAt;
@@ -78,6 +96,28 @@ export function createRecordingMicrophoneFallback({
 		}
 
 		micFallbackChunks.push(event.data);
+		// Mirror the chunk to the disk-backed safety net (best-effort; the
+		// in-memory array above remains the source of truth for a normal,
+		// non-crash stop). Bounded so a slow IPC/disk doesn't pile up buffered
+		// ArrayBuffers on top of the in-memory chunks array.
+		if (
+			micSafetyNetActive &&
+			micSafetyNetPendingCount < MAX_PENDING_MIC_SAFETY_NET_CHUNKS &&
+			typeof window.electronAPI?.appendMicChunk === "function"
+		) {
+			const chunk = event.data;
+			micSafetyNetPendingCount++;
+			micSafetyNetWriteQueue = micSafetyNetWriteQueue
+				.then(() => chunk.arrayBuffer())
+				.then((buffer) => window.electronAPI.appendMicChunk(buffer))
+				.then(() => undefined)
+				.catch((error) => {
+					console.warn("Failed to append microphone safety-net chunk:", error);
+				})
+				.finally(() => {
+					micSafetyNetPendingCount--;
+				});
+		}
 		const startedAt = micFallbackRecorderStartedAt;
 		if (startedAt === null) {
 			return;
@@ -189,6 +229,7 @@ export function createRecordingMicrophoneFallback({
 			micFallbackAudioInputDevices = null;
 			micFallbackRecorderMetadata = null;
 			resetMicFallbackTimingDiagnostics();
+			discardMicSafetyNet();
 			return true;
 		}
 
@@ -266,10 +307,12 @@ export function createRecordingMicrophoneFallback({
 			micFallbackAudioInputDevices = null;
 			micFallbackRecorderMetadata = null;
 			resetMicFallbackTimingDiagnostics();
+			discardMicSafetyNet();
 		}
 	};
 
 	const cleanup = () => {
+		discardMicSafetyNet();
 		if (pendingMicAcquisition?.stream) {
 			const { stream } = pendingMicAcquisition;
 			pendingMicAcquisition.stream = null;
@@ -322,8 +365,23 @@ export function createRecordingMicrophoneFallback({
 			console.info("Browser microphone track settings:", micFallbackTrackSettings);
 			console.info("Browser microphone audio input devices:", micFallbackAudioInputDevices);
 			micFallbackChunks = [];
+			const micSafetyNetFileName = `${RECORDING_FILE_PREFIX}${mainStartedAt}${MIC_SAFETY_NET_SUFFIX}${getVideoExtensionForMimeType(MIC_MIME_TYPE)}`;
+			try {
+				if (typeof window.electronAPI?.startMicChunkStream === "function") {
+					const micSafetyNetStart =
+						await window.electronAPI.startMicChunkStream(micSafetyNetFileName);
+					micSafetyNetActive = Boolean(micSafetyNetStart?.success);
+				}
+			} catch (safetyNetError) {
+				micSafetyNetActive = false;
+				console.warn("Failed to start microphone safety-net stream:", safetyNetError);
+			}
+			if (startWasCancelled()) {
+				discardMicSafetyNet();
+				return false;
+			}
 			const recorder = new MediaRecorder(micStream, {
-				mimeType: "audio/webm;codecs=opus",
+				mimeType: MIC_MIME_TYPE,
 				audioBitsPerSecond,
 			});
 			micFallbackRecorderMetadata = {
@@ -339,7 +397,11 @@ export function createRecordingMicrophoneFallback({
 			micFallbackRecorder = recorder;
 			acquisition.stream = null;
 		} catch (micError) {
-			if (startWasCancelled()) return false;
+			if (startWasCancelled()) {
+				discardMicSafetyNet();
+				return false;
+			}
+			discardMicSafetyNet();
 			micFallbackStartDelayMs = null;
 			micFallbackTrackSettings = null;
 			micFallbackRequestedConstraints = null;

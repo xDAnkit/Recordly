@@ -107,7 +107,7 @@ export function drawWebcamOverlay(
 	height: number,
 ): void {
 	const webcam = context.config.webcam;
-	const webcamShape = webcam?.shape ?? "squircle";
+	const webcamShape = webcam?.shape ?? "rectangle";
 	const webcamDecodedFrame = context.webcamDecodedFrame;
 	const webcamVideo = context.webcamVideoElement;
 	if (

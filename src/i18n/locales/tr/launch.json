@@ -47,6 +47,7 @@
 		"showFloatingWebcamPreview": "Kayan Önizlemeyi Göster",
 		"selectWebcamToEnable": "Etkinleştirmek için bir kamera seçin",
 		"noWebcamsFound": "Kamera bulunamadı",
+		"webcamQuality": "Kalite",
 		"recordingsFolder": "Kayıt Yolu",
 		"language": "Dil",
 		"paused": "DURAKLATILDI",

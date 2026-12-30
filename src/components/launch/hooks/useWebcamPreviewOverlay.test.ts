@@ -72,6 +72,7 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 	let captured: Set<number>;
 	let styles: Map<string, string>;
 	let attributes: Map<string, string>;
+	let storage: Map<string, string>;
 	let frame: (() => void) | null;
 	const video = () => ({
 		srcObject: null as MediaStream | null,
@@ -102,6 +103,25 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 			preventDefault: vi.fn(),
 			stopPropagation: vi.fn(),
 		}) as unknown as PointerEvent<HTMLDivElement>;
+	const resizeHandle = (name: "nw" | "ne" | "sw" | "se") =>
+		({
+			dataset: { resizeHandle: name },
+			setPointerCapture: (id: number) => captured.add(id),
+			hasPointerCapture: (id: number) => captured.has(id),
+			releasePointerCapture: () => captured.delete(7),
+		}) as unknown as HTMLDivElement;
+	const resizePointer = (handle: HTMLDivElement, x: number, y: number, type = "pointermove") =>
+		({
+			button: 0,
+			pointerId: 7,
+			clientX: x,
+			clientY: y,
+			type,
+			currentTarget: handle,
+			target: { closest: () => null },
+			preventDefault: vi.fn(),
+			stopPropagation: vi.fn(),
+		}) as unknown as PointerEvent<HTMLDivElement>;
 
 	beforeEach(() => {
 		harness.slots = [];
@@ -126,6 +146,7 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 		captured = new Set();
 		styles = new Map([["--webcam-preview-cursor", "crosshair"]]);
 		attributes = new Map([["data-webcam-preview-cursor", "crosshair"]]);
+		storage = new Map();
 		camera = {
 			style: {},
 			dataset: { floatingWebcamPreview: "" },
@@ -136,7 +157,9 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 				);
 				const left = 100 + Number(match?.[1] ?? 0);
 				const top = 100 + Number(match?.[2] ?? 0);
-				return { left, top, right: left + 230, bottom: top + 230, width: 230, height: 230 };
+				const width = Number.parseFloat(camera.style.width ?? "") || 288;
+				const height = Number.parseFloat(camera.style.height ?? "") || 288;
+				return { left, top, right: left + width, bottom: top + height, width, height };
 			},
 			setPointerCapture: (id: number) => captured.add(id),
 			hasPointerCapture: (id: number) => captured.has(id),
@@ -146,6 +169,10 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 		vi.stubGlobal("window", {
 			innerWidth: 1_000,
 			innerHeight: 800,
+			localStorage: {
+				getItem: (key: string) => storage.get(key) ?? null,
+				setItem: (key: string, value: string) => storage.set(key, value),
+			},
 			addEventListener: (name: string, callback: () => void) =>
 				windowEvents.set(name, callback),
 			removeEventListener: (name: string) => windowEvents.delete(name),
@@ -392,5 +419,31 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 		render().setShowFloatingWebcamPreview(false);
 		render({ webcamEnabled: false });
 		expect(render({ webcamEnabled: true }).showFloatingWebcamPreview).toBe(false);
+	});
+
+	it("resizes the floating preview with corner handles and persists its size", () => {
+		const preview = render();
+		expect(preview.webcamPreviewSize).toEqual({ width: 288, height: 288 });
+		preview.recordingWebcamPreviewContainerRef.current = camera;
+		const handle = resizeHandle("se");
+		const down = resizePointer(handle, 300, 300, "pointerdown");
+		preview.handleWebcamPreviewResizePointerDown(down);
+		expect(down.stopPropagation).toHaveBeenCalled();
+		expect(ignoreMouse).toHaveBeenLastCalledWith(false);
+		expect(captured.has(7)).toBe(true);
+		expect(styles.get("--webcam-preview-cursor")).toBe("nwse-resize");
+		preview.handleWebcamPreviewResizePointerMove(resizePointer(handle, 350, 340));
+		expect(camera.style.width).toBe("338px");
+		expect(camera.style.height).toBe("328px");
+		expect(camera.style.transform).toBe("translate(50px, 40px)");
+		preview.handleWebcamPreviewResizePointerUp(resizePointer(handle, 350, 340, "pointerup"));
+		expect(captured.has(7)).toBe(false);
+		expect(styles.get("--webcam-preview-cursor")).toBe("crosshair");
+		expect(render().webcamPreviewSize).toEqual({ width: 338, height: 328 });
+		expect(render().webcamPreviewOffset).toEqual({ x: 50, y: 40 });
+		expect(JSON.parse(storage.get("recordly.webcam-preview-size") ?? "")).toEqual({
+			width: 338,
+			height: 328,
+		});
 	});
 });

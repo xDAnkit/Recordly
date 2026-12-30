@@ -2,10 +2,12 @@ import type { ReactElement } from "react";
 import {
 	Eye,
 	EyeSlash as EyeOff,
+	Gauge,
 	VideoCamera as Video,
 	VideoCameraSlash as VideoOff,
 } from "@/components/ui/icons";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
+import { WEBCAM_QUALITY_PRESETS, type WebcamQualityPreset } from "@/lib/webcamQuality";
 import type { WebcamShape } from "../../video-editor/types";
 import { getWebcamClipPath } from "../../video-editor/webcamOverlay";
 import { WebcamUnavailable } from "../WebcamUnavailable";
@@ -28,6 +30,8 @@ export function WebcamPopover({
 	previewError,
 	roundness,
 	shape,
+	webcamQuality,
+	onSelectQuality,
 	setWebcamPreviewNode,
 	videoDevices,
 	webcamDeviceId,
@@ -46,6 +50,8 @@ export function WebcamPopover({
 	previewError: string | null;
 	roundness: number;
 	shape?: WebcamShape;
+	webcamQuality: WebcamQualityPreset;
+	onSelectQuality: (quality: WebcamQualityPreset) => void;
 	setWebcamPreviewNode: (node: HTMLVideoElement | null) => void;
 	videoDevices: DeviceOption[];
 	webcamDeviceId?: string;
@@ -163,6 +169,23 @@ export function WebcamPopover({
 				<div className="text-center text-xs text-[var(--launch-text-muted)] py-4">
 					{t("recording.noWebcamsFound")}
 				</div>
+			)}
+			{webcamEnabled && cameraAllowed && (
+				<>
+					<div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--launch-label)]">
+						{t("recording.webcamQuality", "Quality")}
+					</div>
+					{WEBCAM_QUALITY_PRESETS.map((preset) => (
+						<DropdownItem
+							key={preset.id}
+							icon={<Gauge size={16} />}
+							selected={webcamQuality === preset.id}
+							onClick={() => onSelectQuality(preset.id)}
+						>
+							{preset.label}
+						</DropdownItem>
+					))}
+				</>
 			)}
 			{cameraPermission === "checking" && (
 				<p role="status" className="px-3 py-2 text-xs text-[var(--launch-text-muted)]">

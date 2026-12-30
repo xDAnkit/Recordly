@@ -332,13 +332,13 @@ it("keeps circle preview content proportional after switching from unequal recta
 	).toBeCloseTo(1920 / 1080);
 });
 
-it("keeps direct preview inputs with an omitted shape square despite their source crop", () => {
+it("treats direct preview inputs with an omitted shape as rectangle and matches their source crop", () => {
 	const fixture = previewWebcamFixture();
 	const layout = fixture.layout();
 	layout.applyWebcamBubbleLayout(1);
-	expect(layout.webcamHeight).toBe(30);
+	expect(layout.webcamHeight).toBe(33.75);
 	expect(fixture.bubble.style.width).toBe("324px");
-	expect(fixture.bubble.style.height).toBe("324px");
+	expect(fixture.bubble.style.height).toBe("364.5px");
 });
 
 for (const shape of ["circle", "squircle", "rectangle"] as const) {

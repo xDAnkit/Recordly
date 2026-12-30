@@ -47,6 +47,7 @@
 		"showFloatingWebcamPreview": "フローティングプレビューを表示",
 		"selectWebcamToEnable": "使用するウェブカメラを選択",
 		"noWebcamsFound": "ウェブカメラが見つかりません",
+		"webcamQuality": "画質",
 		"recordingsFolder": "録画の保存先",
 		"language": "言語",
 		"paused": "一時停止中",

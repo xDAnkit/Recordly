@@ -3,11 +3,16 @@ import { toast } from "@/components/ui/toast";
 import { translate } from "@/i18n/runtime";
 import { loadAppSetting } from "@/lib/appSettings";
 import { hasSkippedOnboardingSignIn } from "@/lib/auth/onboardingSignIn";
-import { hasRecordlySession } from "@/lib/auth/recordlyAuth";
+import { hasRecordlySession, recordlyAuthConfigured } from "@/lib/auth/recordlyAuth";
 import {
 	hasRequiredRecordingPermissions,
 	requestMissingRecordingPermissions,
 } from "@/lib/recordingPermissions";
+import {
+	DEFAULT_WEBCAM_QUALITY,
+	WEBCAM_QUALITY_PRESETS,
+	type WebcamQualityPreset,
+} from "@/lib/webcamQuality";
 import { hasCompletedOnboarding } from "@/shared/onboarding";
 import {
 	type BrowserMicrophoneProfile,
@@ -27,6 +32,8 @@ export function useRecorderPreferences() {
 
 	const [webcamDeviceId, setWebcamDeviceId] = useState<string | undefined>(undefined);
 
+	const [webcamQuality, setWebcamQuality] = useState<WebcamQualityPreset>(DEFAULT_WEBCAM_QUALITY);
+
 	const [countdownDelay, setCountdownDelayState] = useState(3);
 
 	const countdownDelayLoaded = useRef(false);
@@ -44,12 +51,14 @@ export function useRecorderPreferences() {
 		systemAudioEnabled: false,
 		webcamEnabled: false,
 		webcamDeviceId: false,
+		webcamQuality: false,
 		countdownDelay: false,
 	});
 
 	const preparePermissions = useCallback(async () => {
 		if (
 			!import.meta.env.DEV &&
+			recordlyAuthConfigured &&
 			!hasCompletedOnboarding(loadAppSetting) &&
 			!hasSkippedOnboardingSignIn() &&
 			!(await hasRecordlySession().catch(() => false))
@@ -133,6 +142,9 @@ export function useRecorderPreferences() {
 				if (!edited.current.webcamDeviceId && result.webcamDeviceId) {
 					setWebcamDeviceId(result.webcamDeviceId);
 				}
+				if (!edited.current.webcamQuality && isWebcamQualityPreset(result.webcamQuality)) {
+					setWebcamQuality(result.webcamQuality);
+				}
 			}
 		})();
 	}, []);
@@ -173,6 +185,12 @@ export function useRecorderPreferences() {
 		setWebcamDeviceId(deviceId);
 		void window.electronAPI.setRecordingPreferences({ webcamDeviceId: deviceId });
 	}, []);
+
+	const persistWebcamQuality = useCallback((quality: WebcamQualityPreset) => {
+		edited.current.webcamQuality = true;
+		setWebcamQuality(quality);
+		void window.electronAPI.setRecordingPreferences({ webcamQuality: quality });
+	}, []);
 	return {
 		isMacOS,
 		microphoneEnabled,
@@ -181,6 +199,7 @@ export function useRecorderPreferences() {
 		systemAudioEnabled,
 		webcamEnabled,
 		webcamDeviceId,
+		webcamQuality,
 		countdownDelay,
 		browserMicrophoneProfile,
 		requestedBrowserMicrophoneProfile,
@@ -191,5 +210,10 @@ export function useRecorderPreferences() {
 		persistSystemAudioEnabled,
 		persistWebcamEnabled,
 		persistWebcamDeviceId,
+		persistWebcamQuality,
 	};
+}
+
+function isWebcamQualityPreset(value: unknown): value is WebcamQualityPreset {
+	return WEBCAM_QUALITY_PRESETS.some((preset) => preset.id === value);
 }

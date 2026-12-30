@@ -1438,8 +1438,9 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 
 	static func videoCompressionSettings(width: Int, height: Int, fps: Int) -> [String: Any] {
 		let pixelsPerSecond = Double(width) * Double(height) * Double(fps)
+		let targetBitrate = min(max(Int((pixelsPerSecond * 0.15).rounded()), 8_000_000), 100_000_000)
 		return [
-			AVVideoAverageBitRateKey: max(8_000_000, Int((pixelsPerSecond * 0.15).rounded())),
+			AVVideoAverageBitRateKey: targetBitrate,
 			AVVideoExpectedSourceFrameRateKey: fps,
 			AVVideoMaxKeyFrameIntervalDurationKey: 2,
 		]

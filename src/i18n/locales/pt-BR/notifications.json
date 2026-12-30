@@ -71,6 +71,8 @@
 	"unexpectedError": "Ocorreu um erro inesperado",
 	"webcamUnavailable": "Webcam indisponível",
 	"webcamUnavailableDescription": "Não foi possível iniciar sua webcam. Verifique a câmera selecionada e as permissões antes da próxima tomada.",
+	"webcamFrameRateLow": "Câmera web gravada abaixo da taxa de quadros selecionada",
+	"webcamFrameRateLowDescription": "A câmera entregou {{delivered}} fps em vez de {{requested}} fps. Conecte o iPhone por USB ou escolha um preset mais baixo para uma taxa estável.",
 	"diskFull": "Disco cheio",
 	"recordingDiskFullDescription": "A gravação parou porque o disco está cheio. Libere espaço antes da próxima tomada.",
 	"pauseRecordingFailed": "Não foi possível pausar a gravação",

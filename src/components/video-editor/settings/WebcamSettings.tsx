@@ -222,7 +222,7 @@ export function WebcamSettings({
 			<ChoiceGroup
 				type="single"
 				aria-label={tSettings("effects.webcamPreviewFrame", "Frame")}
-				value={webcam.enabled ? (webcam.previewFrame ?? "soft-blur") : "hide"}
+				value={webcam.enabled ? (webcam.previewFrame ?? "standard") : "hide"}
 				className="grid grid-cols-3 gap-2"
 				onValueChange={(frame) => {
 					if (frame === "hide") updateWebcam({ enabled: false });
@@ -247,7 +247,7 @@ export function WebcamSettings({
 							<span className="h-12" aria-hidden="true" />
 						) : (
 							<WebcamShapePreview
-								shape={webcam.shape ?? "squircle"}
+								shape={webcam.shape ?? "rectangle"}
 								soft={value === "soft-blur"}
 							/>
 						)}
@@ -362,7 +362,7 @@ export function WebcamSettings({
 					<ChoiceGroup
 						type="single"
 						aria-label={tSettings("effects.webcamShape", "Shape")}
-						value={webcam?.shape ?? "squircle"}
+						value={webcam?.shape ?? "rectangle"}
 						className="grid grid-cols-3 gap-2"
 						onValueChange={(shape) => {
 							if (

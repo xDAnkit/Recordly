@@ -69,7 +69,7 @@ export function usePlaybackWebcamLayout(input: usePlaybackWebcamLayoutInput) {
 	const renderedSourceRef = useRef<string | null>(null);
 
 	const webcamEnabled = webcam?.enabled ?? false;
-	const webcamShape = webcam?.shape ?? "squircle";
+	const webcamShape = webcam?.shape ?? "rectangle";
 
 	const webcamMargin = webcam?.margin ?? 24;
 

@@ -71,6 +71,8 @@
 	"unexpectedError": "Đã xảy ra lỗi ngoài dự kiến",
 	"webcamUnavailable": "Không dùng được webcam",
 	"webcamUnavailableDescription": "Webcam không khởi động được. Hãy kiểm tra camera đã chọn và quyền truy cập trước lần ghi tiếp theo.",
+	"webcamFrameRateLow": "Webcam đã được ghi với tốc độ khung hình thấp hơn mức đã chọn",
+	"webcamFrameRateLowDescription": "Camera đã cung cấp {{delivered}} fps thay vì {{requested}} fps. Kết nối iPhone qua USB hoặc chọn mức cài đặt thấp hơn để có tốc độ ổn định.",
 	"diskFull": "Ổ đĩa đã đầy",
 	"recordingDiskFullDescription": "Quá trình ghi đã dừng vì ổ đĩa đã đầy. Hãy giải phóng dung lượng trước lần ghi tiếp theo.",
 	"pauseRecordingFailed": "Không tạm dừng ghi được",

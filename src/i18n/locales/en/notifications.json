@@ -71,6 +71,8 @@
 	"unexpectedError": "An unexpected error occurred",
 	"webcamUnavailable": "Webcam unavailable",
 	"webcamUnavailableDescription": "Your webcam could not start. Check your camera selection and permissions before the next take.",
+	"webcamFrameRateLow": "Webcam recorded below the selected frame rate",
+	"webcamFrameRateLowDescription": "The camera delivered {{delivered}} fps instead of {{requested}} fps. Connect the iPhone by USB or pick a lower preset for a steady rate.",
 	"diskFull": "Disk full",
 	"recordingDiskFullDescription": "Recording stopped because the disk is full. Free up space before the next take.",
 	"pauseRecordingFailed": "Could not pause the recording",

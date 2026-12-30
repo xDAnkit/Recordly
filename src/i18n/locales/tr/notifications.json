@@ -71,6 +71,8 @@
 	"unexpectedError": "Beklenmeyen bir hata oluştu",
 	"webcamUnavailable": "Kamera kullanılamıyor",
 	"webcamUnavailableDescription": "Web kameranız başlatılamadı. Bir sonraki çekimden önce kamera seçiminizi ve izinlerinizi kontrol edin.",
+	"webcamFrameRateLow": "Webcam, seçilen kare hızının altında kaydedildi",
+	"webcamFrameRateLowDescription": "Kamera {{requested}} fps yerine {{delivered}} fps sağladı. Sabit bir hız için iPhone’u USB ile bağlayın veya daha düşük bir ön ayar seçin.",
 	"diskFull": "Disk dolu",
 	"recordingDiskFullDescription": "Disk dolu olduğu için kayıt durdu. Bir sonraki çekimden önce yer açın.",
 	"pauseRecordingFailed": "Kayıt duraklatılamadı",

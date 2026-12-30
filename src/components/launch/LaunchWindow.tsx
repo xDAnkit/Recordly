@@ -110,6 +110,8 @@ function LaunchWindowContent() {
 		systemAudioEnabled,
 		setSystemAudioEnabled,
 		webcamEnabled,
+		webcamQuality,
+		setWebcamQuality,
 		webcamRecordingError,
 		setWebcamEnabled,
 		webcamDeviceId,
@@ -149,6 +151,7 @@ function LaunchWindowContent() {
 	const webcamPreview = useWebcamPreviewOverlay({
 		webcamEnabled: webcamEnabled && (cameraAllowed || Boolean(webcamRecordingError)),
 		webcamDeviceId,
+		webcamQuality,
 		webcamRecordingError,
 		showWebcamControls,
 		webcamPopoverOpen,
@@ -508,6 +511,8 @@ function LaunchWindowContent() {
 				previewError={webcamPreview.webcamPreviewError}
 				roundness={webcamPreviewRoundness}
 				shape={webcamPreviewShape}
+				webcamQuality={webcamQuality}
+				onSelectQuality={setWebcamQuality}
 				setWebcamPreviewNode={setWebcamPreviewNode}
 				videoDevices={videoDevices}
 				webcamDeviceId={webcamDeviceId}

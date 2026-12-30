@@ -14,7 +14,7 @@ import {
 	WEBCAM_ROUNDNESS_VERSION,
 	type WebcamOverlaySettings,
 } from "./types";
-import { normalizeWebcamCropRegion } from "./webcamOverlay";
+import { convertLegacyWebcamRoundness, normalizeWebcamCropRegion } from "./webcamOverlay";
 
 export function normalizeProjectWebcam(editor: Partial<ProjectEditorState>): WebcamOverlaySettings {
 	const webcam: Partial<WebcamOverlaySettings> =
@@ -32,8 +32,8 @@ export function normalizeProjectWebcam(editor: Partial<ProjectEditorState>): Web
 		? (webcam as Partial<{ zoomScaleEffect: number }>).zoomScaleEffect
 		: null;
 	return {
-		previewFrame: webcam.previewFrame === "standard" ? "standard" : "soft-blur",
-		shape: shape ?? (editor.webcam ? "squircle" : DEFAULT_WEBCAM_OVERLAY.shape),
+		previewFrame: webcam.previewFrame === "soft-blur" ? "soft-blur" : "standard",
+		shape: shape ?? "rectangle",
 		visibleRanges: Array.isArray(webcam.visibleRanges)
 			? webcam.visibleRanges
 					.filter(
@@ -102,7 +102,9 @@ export function normalizeProjectWebcam(editor: Partial<ProjectEditorState>): Web
 		roundness:
 			webcam.roundnessVersion === WEBCAM_ROUNDNESS_VERSION && isFiniteNumber(webcam.roundness)
 				? clamp(webcam.roundness, 0, 100)
-				: DEFAULT_WEBCAM_ROUNDNESS,
+				: isFiniteNumber(webcam.roundness)
+					? convertLegacyWebcamRoundness(webcam.roundness)
+					: DEFAULT_WEBCAM_ROUNDNESS,
 		roundnessVersion: WEBCAM_ROUNDNESS_VERSION,
 		shadow: isFiniteNumber(webcam.shadow) ? clamp(webcam.shadow, 0, 1) : DEFAULT_WEBCAM_SHADOW,
 		timeOffsetMs: isFiniteNumber(webcam.timeOffsetMs)

@@ -48,7 +48,7 @@ describe("normalizeProjectEditor", () => {
 				normalizeProjectEditor(JSON.parse(JSON.stringify(editor))).webcam.previewFrame,
 			).toBe(previewFrame);
 		}
-		expect(normalizeProjectEditor({}).webcam.previewFrame).toBe("soft-blur");
+		expect(normalizeProjectEditor({}).webcam.previewFrame).toBe("standard");
 	});
 
 	it("defaults the shadow to 50% while preserving saved intensity", () => {
@@ -69,23 +69,32 @@ describe("normalizeProjectEditor", () => {
 		expect(normalizeProjectEditor({ padding: saved }).padding).toEqual(saved);
 	});
 
-	it("defaults new cameras to circle and resets legacy project radius to its shape default", () => {
-		expect(normalizeProjectEditor({}).webcam.shape).toBe("circle");
+	it("defaults new cameras to rectangle and preserves legacy roundness for old projects", () => {
+		expect(normalizeProjectEditor({}).webcam.shape).toBe("rectangle");
 		const legacy = normalizeProjectEditor({ webcam: { roundness: 100 } as never });
 		expect(legacy.webcam).toMatchObject({
-			shape: "squircle",
-			roundness: 20,
+			shape: "rectangle",
+			previewFrame: "standard",
+			roundness: 100,
 			roundnessVersion: 1,
 		});
-		expect(normalizeProjectEditor(legacy).webcam.roundness).toBe(20);
+		const legacySoft = normalizeProjectEditor({ webcam: { roundness: 25 } as never });
+		expect(legacySoft.webcam.roundness).toBeCloseTo(50, 5);
+		expect(normalizeProjectEditor(legacy).webcam.roundness).toBe(100);
 		for (const shape of ["circle", "squircle", "rectangle"] as const) {
 			const editor = normalizeProjectEditor({
-				webcam: { shape, width: 50, height: 30, roundness: 100 } as never,
+				webcam: {
+					shape,
+					width: 50,
+					height: 30,
+					roundness: 30,
+					roundnessVersion: 1,
+				} as never,
 			});
 			expect(normalizeProjectEditor(JSON.parse(JSON.stringify(editor))).webcam).toMatchObject(
 				{
 					shape,
-					roundness: 20,
+					roundness: 30,
 				},
 			);
 		}
